@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { readAppConfig, type CorsConfig } from "../config/app-config.ts";
+import { buildDefaultConfig, readAppConfig, type CorsConfig } from "../config/app-config.ts";
 type FetchFunction = (request: Request, ...rest: any[]) => Response | Promise<Response>;
 export const CORS_PLUGIN_NAME = "shared-lib-pg/cors";
 const PREFLIGHT_MAX_AGE_SECONDS = "86400";
@@ -62,7 +62,9 @@ function wrapFetchWithCors(config: CorsConfig, fetch: FetchFunction): FetchFunct
   return runFetchWithCors.bind(null, config, fetch);
 }
 export function corsPlugin() {
-  const config = readAppConfig().cors;
+  const appConfig = readAppConfig();
+  const defaultCors = buildDefaultConfig().cors;
+  const config: CorsConfig = appConfig.cors ?? defaultCors;
   const plugin = new Elysia({ name: CORS_PLUGIN_NAME, seed: config });
   if (!config.isEnabled) {
     return plugin;
