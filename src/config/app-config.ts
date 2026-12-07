@@ -93,7 +93,8 @@ export type AppConfig = {
   log: LogConfig;
   kafka: KafkaConfig;
   http: HttpConfig;
-  cors: CorsConfig;
+  /** Optional; default allows every origin, method and header. */
+  cors?: CorsConfig;
   /** Modules of the service, registered in this order (Application). */
   modules: ModuleDefinition[];
   /** Names of modules that are not registered (for example from env CORE_MODULES_DISABLED). */
@@ -205,6 +206,7 @@ export const DEFAULT_MASK_KEYS = [
   'jwt_header',
 ];
 
+export const DEFAULT_CORS: CorsConfig = { isEnabled: true, origins: ["*"], methods: ["*"], headers: ["*"] };
 export const DEFAULT_LOG_TOPIC = "app-logs";
 
 export const DEFAULT_PORT = 4000;
@@ -229,7 +231,7 @@ export function buildDefaultConfig(): AppConfig {
       log: { isEnabled: false, topic: DEFAULT_LOG_TOPIC, flushMs: 500, batchSize: 200, queueMax: 10_000 },
     },
     http: { apiBaseUrl: "" },
-    cors: { isEnabled: true, origins: ["*"], methods: ["*"], headers: ["*"] },
+    cors: { ...DEFAULT_CORS },
     modules: [],
     disabledModules: [],
   };
@@ -249,7 +251,7 @@ export function mergeAppConfig(base: AppConfig, overrides: AppConfigOverrides): 
     log: { ...base.log, ...overrides.log },
     kafka,
     http: { ...base.http, ...overrides.http },
-    cors: { ...base.cors, ...overrides.cors },
+    cors: { ...DEFAULT_CORS, ...base.cors, ...overrides.cors },
     modules: overrides.modules ?? base.modules,
     disabledModules: overrides.disabledModules ?? base.disabledModules,
   };

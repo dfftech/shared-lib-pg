@@ -35,6 +35,7 @@ export type {
 
 // ---- Config (the app's config.ts uses env() / process.env; parse* turn the text into typed values) ----
 export {
+  DEFAULT_CORS,
   DEFAULT_LOG_TOPIC,
   DEFAULT_MASK_KEYS,
   DEFAULT_PORT,
