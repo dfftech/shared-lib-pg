@@ -98,7 +98,7 @@ export type AppConfig = {
   /** Modules of the service, registered in this order (Application). */
   modules: ModuleDefinition[];
   /** Names of modules that are not registered (for example from env CORE_MODULES_DISABLED). */
-  disabledModules: string[];
+  disabledModules?: string[];
 };
 
 /** Partial config: every section may give only the values it changes. */

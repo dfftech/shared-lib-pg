@@ -92,7 +92,7 @@ export class Application {
   get moduleNames(): string[] {
     const names: string[] = [];
     for (const definition of this.config.modules) {
-      const isEnabled = isModuleEnabled(definition, this.config.disabledModules);
+      const isEnabled = isModuleEnabled(definition, this.config.disabledModules ?? []);
       if (isEnabled) {
         names.push(definition.name);
       }
@@ -107,7 +107,7 @@ export class Application {
     }
     this.isRegistered = true;
     for (const definition of this.config.modules) {
-      const isEnabled = isModuleEnabled(definition, this.config.disabledModules);
+      const isEnabled = isModuleEnabled(definition, this.config.disabledModules ?? []);
       if (!isEnabled) {
         appLogger.info("app: module disabled", { module: definition.name });
         continue;
