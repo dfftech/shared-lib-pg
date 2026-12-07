@@ -15,6 +15,7 @@ import { Database } from "../db/database.ts";
 import { KafkaClient } from "../kafka/kafka-client.ts";
 import { KafkaLogSink } from "../kafka/kafka-log-sink.ts";
 import { appLogger } from "../logging/app-logger.ts";
+import { corsPlugin } from "../plugins/cors-plugin.ts";
 import { appPlugin } from "../plugins/app-plugin.ts";
 import { readErrorText } from "../utils/text-util.ts";
 import { isModuleEnabled, type IModule } from "./module-types.ts";
@@ -83,7 +84,8 @@ export class Application {
     this.kafka = new KafkaClient(config.kafka);
     this.logSink = new KafkaLogSink(config.kafka.log, this.kafka);
     const basePlugin = appPlugin();
-    this.app = new Elysia().use(basePlugin);
+    const cors = corsPlugin();
+    this.app = new Elysia().use(cors).use(basePlugin);
   }
 
   /** Names of the registered modules. */

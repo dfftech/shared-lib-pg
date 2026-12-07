@@ -44,6 +44,7 @@ export {
   setAppConfig,
   type AppConfig,
   type AppConfigOverrides,
+  type CorsConfig,
   type DbConfig,
   type HttpConfig,
   type JwtConfig,

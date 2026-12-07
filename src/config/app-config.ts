@@ -76,6 +76,12 @@ export type HttpConfig = {
   apiBaseUrl: string;
 };
 
+export type CorsConfig = {
+  isEnabled: boolean;
+  origins: string[];
+  methods: string[];
+  headers: string[];
+};
 export type AppConfig = {
   baseName: string;
   serviceName: string;
@@ -87,6 +93,7 @@ export type AppConfig = {
   log: LogConfig;
   kafka: KafkaConfig;
   http: HttpConfig;
+  cors: CorsConfig;
   /** Modules of the service, registered in this order (Application). */
   modules: ModuleDefinition[];
   /** Names of modules that are not registered (for example from env CORE_MODULES_DISABLED). */
@@ -104,6 +111,7 @@ export type AppConfigOverrides = {
   log?: Partial<LogConfig>;
   kafka?: Partial<Omit<KafkaConfig, "log">> & { log?: Partial<KafkaLogConfig> };
   http?: Partial<HttpConfig>;
+  cors?: Partial<CorsConfig>;
   modules?: ModuleDefinition[];
   disabledModules?: string[];
 };
@@ -221,6 +229,7 @@ export function buildDefaultConfig(): AppConfig {
       log: { isEnabled: false, topic: DEFAULT_LOG_TOPIC, flushMs: 500, batchSize: 200, queueMax: 10_000 },
     },
     http: { apiBaseUrl: "" },
+    cors: { isEnabled: true, origins: ["*"], methods: ["*"], headers: ["*"] },
     modules: [],
     disabledModules: [],
   };
@@ -240,6 +249,7 @@ export function mergeAppConfig(base: AppConfig, overrides: AppConfigOverrides): 
     log: { ...base.log, ...overrides.log },
     kafka,
     http: { ...base.http, ...overrides.http },
+    cors: { ...base.cors, ...overrides.cors },
     modules: overrides.modules ?? base.modules,
     disabledModules: overrides.disabledModules ?? base.disabledModules,
   };

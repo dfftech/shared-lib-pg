@@ -67,6 +67,10 @@ const environment = {
   kafkaLogFlushMs: env('KAFKA_LOG_FLUSH_MS'),
   kafkaLogBatchSize: env('KAFKA_LOG_BATCH_SIZE'),
   kafkaLogQueueMax: env('KAFKA_LOG_QUEUE_MAX'),
+  corsEnabled: env('CORS_ENABLED'),
+  corsOrigins: env('CORS_ORIGINS'),
+  corsMethods: env('CORS_METHODS'),
+  corsHeaders: env('CORS_HEADERS'),
   modulesDisabled: env('MODULES_DISABLED'),
 };
 
@@ -114,6 +118,12 @@ export const appConfig: AppConfig = {
   },
   http: {
     apiBaseUrl: parseText(environment.apiBaseUrl, ''),
+  },
+  cors: {
+    isEnabled: parseBoolean(environment.corsEnabled, true),
+    origins: parseList(environment.corsOrigins, ['*']),
+    methods: parseList(environment.corsMethods, ['*']),
+    headers: parseList(environment.corsHeaders, ['*']),
   },
   modules: MODULES,
   disabledModules: parseList(environment.modulesDisabled, []),
