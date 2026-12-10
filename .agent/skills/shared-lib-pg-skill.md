@@ -48,7 +48,7 @@ sql/              migrations (tables are never created from Drizzle entities)
   key (`log.maskKeys`). Kafka logs follow `kafka.log` (topic `app-logs` or `app-logs-{tenant}`, key = tenant id).
 - Work outside a request (Kafka consumer, cron): `application.database.runWithTenant(tenantId, task, ...args)`;
   consumers with `application.kafka.startConsumer({ topic, groupId, onMessage })`.
-- Other services: `AppHttp.Get / Post / Put / Delete` (passes token, request-id, tenant, branch).
+- Other services: `AppHttp.Get / Post / Put / Delete` (passes token, x-request-id, tenant, branch, x-session-id).
 - Reply status texts: `SAVED_SUCCESSFULLY`, `LISTED_SUCCESSFULLY`, `LOADED_SUCCESSFULLY`, `DELETED_SUCCESSFULLY`.
 - Mappers: `toEntityMapper` and `toViewMapper` are exported by `shared-lib-pg` (import them from `shared-lib-pg` or `dff-util`; do not
   write own key converters). `toEntityMapper(values)` turns camelCase values into snake_case entity columns

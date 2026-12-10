@@ -86,6 +86,7 @@ export {
   UNKNOWN_USER_ID,
   buildUnknownSessionUser,
   readBranchId,
+  readSessionId,
   readLogger,
   readRequestContext,
   readRequestId,
@@ -103,15 +104,15 @@ export { createTenantContext, runWithTenant, type TenantTaskOptions } from "./co
 export {
   AUTHORIZATION_HEADER,
   BRANCH_HEADER,
+  SESSION_ID_HEADER,
   REQUEST_ID_HEADER,
-  SESSION_USER_HEADER,
   TENANT_HEADER,
   TRACEPARENT_HEADER,
   TRACE_ID_HEADER,
-  X_REQUEST_ID_HEADER,
   readBearerToken,
   readHeaderText,
   readRequestIdHeader,
+  readSessionIdHeader,
   readTraceIdHeader,
 } from "./context/request-headers.ts";
 

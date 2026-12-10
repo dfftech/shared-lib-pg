@@ -3,9 +3,9 @@
 //   const app = new Elysia().use(appPlugin()).use(healthApi).use(addressApi);
 // For every request it:
 //   1. runs the request inside AsyncLocalStorage (RequestContext), so services read it anywhere
-//   2. reads request-id, x-tenant-id, x-branch-id, the trace id and the bearer token (session user decoded)
+//   2. reads x-request-id, x-tenant-id, x-branch-id, x-session-id, the trace id and the bearer token (session user decoded)
 //   3. logs "Request started" / "Request completed" (console + Kafka) with tenant, branch, user and duration
-//   4. adds meta { requestId, timestamp, duration } to every object reply, and request-id / session-user-id headers
+//   4. adds meta { requestId, timestamp, duration } to every object reply, and the x-request-id header
 //   5. turns errors into ResponseType replies (error-response.ts); handlers need no try / catch
 // Handlers also get { requestId, tenantId, branchId, sessionUser, logger } in their context.
 // Config log.isResponseLogged adds the (masked) reply to "Request completed". Application uses it for you.
@@ -16,11 +16,11 @@ import { readAppConfig } from "../config/app-config.ts";
 import {
   BRANCH_HEADER,
   REQUEST_ID_HEADER,
-  SESSION_USER_HEADER,
   TENANT_HEADER,
   readBearerToken,
   readHeaderText,
   readRequestIdHeader,
+  readSessionIdHeader,
   readTraceIdHeader,
 } from "../context/request-headers.ts";
 import { RequestContext, buildUnknownSessionUser, requestStorage } from "../context/request-context.ts";
@@ -53,6 +53,7 @@ export type RequestContextProps = {
   requestId: string;
   tenantId: string | undefined;
   branchId: string | undefined;
+  sessionId: string | undefined;
   sessionUser: SessionInfo;
   logger: AppLogger;
 };
@@ -82,6 +83,7 @@ export function createRequestContext(request: Request): RequestContext {
     traceId: readTraceIdHeader(headers),
     tenantId: readHeaderText(headers, TENANT_HEADER),
     branchId: readHeaderText(headers, BRANCH_HEADER),
+    sessionId: readSessionIdHeader(headers),
     token,
     sessionUser,
   });
@@ -98,7 +100,6 @@ function wrapFetch(fetch: FetchFunction): FetchFunction {
 
 function setContextHeaders(headers: HTTPHeaders, context: RequestContext): void {
   headers[REQUEST_ID_HEADER] = context.requestId;
-  headers[SESSION_USER_HEADER] = context.sessionUser.id;
 }
 
 function startRequest(routeContext: HeaderSetter): void {
@@ -119,6 +120,7 @@ function deriveRequestContext(): RequestContextProps {
     requestId: context.requestId,
     tenantId: context.tenantId,
     branchId: context.branchId,
+    sessionId: context.sessionId,
     sessionUser: context.sessionUser,
     logger: context.logger,
   };

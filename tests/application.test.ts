@@ -109,7 +109,7 @@ function stopApplication(): void {
 }
 
 async function call(path: string): Promise<{ status: number; body: Record<string, any> }> {
-  const request = new Request(`http://localhost${path}`, { headers: { "request-id": "app-1" } });
+  const request = new Request(`http://localhost${path}`, { headers: { "x-request-id": "app-1" } });
   const response = await application.app.handle(request);
   const body = (await response.json()) as Record<string, any>;
   return { status: response.status, body };

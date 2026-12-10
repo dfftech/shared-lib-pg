@@ -1,6 +1,6 @@
 // app-http.ts
 // Calls to other services with the context of the current request passed on (dff-util Http):
-//   authorization (the request token, or a service token with role "api"), request-id, x-tenant-id, x-branch-id.
+//   authorization (the request token, or a service token with role "api"), x-request-id, x-tenant-id, x-branch-id, x-session-id.
 //   const reply = await AppHttp.Post(`${MsUrl.main}/profile-search`, { searchTerm });
 // Relative URLs start at the config http.apiBaseUrl. Service URLs (MsUrl) belong to the app config.
 
@@ -10,9 +10,10 @@ import {
   AUTHORIZATION_HEADER,
   BRANCH_HEADER,
   REQUEST_ID_HEADER,
+  SESSION_ID_HEADER,
   TENANT_HEADER,
 } from "../context/request-headers.ts";
-import { readBranchId, readLogger, readRequestId, readSessionUser, readTenantId, readToken } from "../context/request-context.ts";
+import { readBranchId, readLogger, readRequestId, readSessionId, readSessionUser, readTenantId, readToken } from "../context/request-context.ts";
 import { JwtService } from "../jwt/jwt-service.ts";
 
 export type HttpParams = Record<string, unknown>;
@@ -65,6 +66,10 @@ export class AppHttp {
     const branchId = readBranchId();
     if (branchId !== undefined) {
       headers[BRANCH_HEADER] = branchId;
+    }
+    const sessionId = readSessionId();
+    if (sessionId !== undefined) {
+      headers[SESSION_ID_HEADER] = sessionId;
     }
     return headers;
   }

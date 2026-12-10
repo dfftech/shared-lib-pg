@@ -2,21 +2,19 @@
 // Header names shared with the Encore core stack and shared-lib-web, and readers for them.
 // Header values are trimmed and cut to 128 characters before they reach logs.
 
-export const REQUEST_ID_HEADER = "request-id";
-
-export const X_REQUEST_ID_HEADER = "x-request-id";
+export const REQUEST_ID_HEADER = "x-request-id";
 
 export const TENANT_HEADER = "x-tenant-id";
 
 export const BRANCH_HEADER = "x-branch-id";
+
+export const SESSION_ID_HEADER = "x-session-id";
 
 export const TRACE_ID_HEADER = "x-trace-id";
 
 export const TRACEPARENT_HEADER = "traceparent";
 
 export const AUTHORIZATION_HEADER = "authorization";
-
-export const SESSION_USER_HEADER = "session-user-id";
 
 const MAX_HEADER_VALUE_LENGTH = 128;
 
@@ -35,12 +33,16 @@ export function readHeaderText(headers: Headers, name: string): string | undefin
   return trimmedValue.slice(0, MAX_HEADER_VALUE_LENGTH);
 }
 
-/** request-id (or x-request-id) header, or a new UUID. */
+/** x-request-id header, or a new UUID. */
 export function readRequestIdHeader(headers: Headers): string {
-  const requestId = readHeaderText(headers, REQUEST_ID_HEADER) ?? readHeaderText(headers, X_REQUEST_ID_HEADER);
+  const requestId = readHeaderText(headers, REQUEST_ID_HEADER);
   return requestId ?? crypto.randomUUID();
 }
 
+/** x-session-id header, or undefined when missing or empty. */
+export function readSessionIdHeader(headers: Headers): string | undefined {
+  return readHeaderText(headers, SESSION_ID_HEADER);
+}
 /** x-trace-id header, else the trace id of a W3C traceparent header ("00-<trace id>-<span id>-01"). */
 export function readTraceIdHeader(headers: Headers): string | undefined {
   const traceId = readHeaderText(headers, TRACE_ID_HEADER);

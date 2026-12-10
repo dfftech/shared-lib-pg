@@ -105,14 +105,13 @@ async function stopLogs(): Promise<void> {
 
 async function testContextAndMeta(): Promise<void> {
   const token = JwtService.GenerateToken({ id: "user-1", roles: [] });
-  const reply = await call("/echo", { "request-id": "r-1", "x-tenant-id": "acme", "x-branch-id": "b-9", authorization: `Bearer ${token}` });
+  const reply = await call("/echo", { "x-request-id": "r-1", "x-tenant-id": "acme", "x-branch-id": "b-9", authorization: `Bearer ${token}` });
   expect(reply.status).toBe(200);
   expect(reply.body.data).toEqual({ requestId: "r-1", tenantId: "acme", branchId: "b-9", userId: "user-1", contextRequestId: "r-1" });
   expect(reply.body.meta.requestId).toBe("r-1");
   expect(reply.body.meta.source).toBe("handler");
   expect(typeof reply.body.meta.duration).toBe("number");
-  expect(reply.headers.get("request-id")).toBe("r-1");
-  expect(reply.headers.get("session-user-id")).toBe("user-1");
+  expect(reply.headers.get("x-request-id")).toBe("r-1");
 }
 
 async function testGeneratedRequestId(): Promise<void> {
@@ -123,12 +122,12 @@ async function testGeneratedRequestId(): Promise<void> {
 }
 
 async function testAppError(): Promise<void> {
-  const reply = await call("/rejected", { "request-id": "r-2" });
+  const reply = await call("/rejected", { "x-request-id": "r-2" });
   expect(reply.status).toBe(200);
   expect(reply.body.data).toBeNull();
   expect(reply.body.error).toBe("INVALID_ADDRESS");
   expect(reply.body.meta.requestId).toBe("r-2");
-  expect(reply.headers.get("request-id")).toBe("r-2");
+  expect(reply.headers.get("x-request-id")).toBe("r-2");
 }
 
 async function testUnknownError(): Promise<void> {
@@ -182,7 +181,7 @@ async function testAuth(): Promise<void> {
 
 async function testKafkaLogs(): Promise<void> {
   sender.clear();
-  await call("/log", { "request-id": "r-log", "x-tenant-id": "acme" });
+  await call("/log", { "x-request-id": "r-log", "x-tenant-id": "acme" });
   await Bun.sleep(5);
   await logSink.flush();
   const sent = sender.readSentLogs();
@@ -207,7 +206,7 @@ async function testConcurrentRequests(): Promise<void> {
   sender.clear();
   const calls: Array<Promise<{ status: number; body: Reply; headers: Headers }>> = [];
   for (let index = 0; index < 40; index += 1) {
-    const headers = { "request-id": `c-${index}`, "x-tenant-id": `tenant-${index % 4}` };
+    const headers = { "x-request-id": `c-${index}`, "x-tenant-id": `tenant-${index % 4}` };
     const replyPromise = call("/echo", headers);
     calls.push(replyPromise);
   }

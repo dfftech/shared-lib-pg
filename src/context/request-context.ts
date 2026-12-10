@@ -1,7 +1,7 @@
 // request-context.ts
 // Context of the current request in AsyncLocalStorage (the Elysia version of Encore currentRequest()).
 // appPlugin() creates it for every request; services read it anywhere without passing it on:
-//   readRequestId()  readTenantId()  readBranchId()  readToken()  readSessionUser()  readLogger()  readSessionDb()
+//   readRequestId()  readTenantId()  readBranchId()  readSessionId()  readToken()  readSessionUser()  readLogger()  readSessionDb()
 // Kafka consumers and jobs get the same context with runWithTenant() (tenant-task.ts).
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -22,6 +22,7 @@ export type RequestContextFields = {
   traceId?: string;
   tenantId?: string;
   branchId?: string;
+  sessionId?: string;
   token?: string;
   sessionUser?: SessionInfo;
 };
@@ -51,6 +52,7 @@ export class RequestContext implements LogContextReader {
   readonly traceId: string | undefined;
 
   readonly branchId: string | undefined;
+  readonly sessionId: string | undefined;
 
   readonly token: string | undefined;
 
@@ -76,6 +78,7 @@ export class RequestContext implements LogContextReader {
     this.traceId = fields.traceId;
     this.tenantId = fields.tenantId;
     this.branchId = fields.branchId;
+    this.sessionId = fields.sessionId;
     this.token = fields.token;
     this.sessionUser = fields.sessionUser ?? buildUnknownSessionUser();
     this.logger = new ContextLogger(this);
@@ -87,7 +90,7 @@ export class RequestContext implements LogContextReader {
   }
 
   readLogContext(): LogContext {
-    const context: LogContext = { request_id: this.requestId, session_user_id: this.sessionUser.id };
+    const context: LogContext = { request_id: this.requestId };
     if (this.traceId !== undefined) {
       context.trace_id = this.traceId;
     }
@@ -96,6 +99,9 @@ export class RequestContext implements LogContextReader {
     }
     if (this.branchId !== undefined) {
       context.branch_id = this.branchId;
+    }
+    if (this.sessionId !== undefined) {
+      context.session_id = this.sessionId;
     }
     return context;
   }
@@ -136,6 +142,11 @@ export function readBranchId(): string | undefined {
   return context?.branchId;
 }
 
+/** Session id of the request (x-session-id), if any. */
+export function readSessionId(): string | undefined {
+  const context = requestStorage.getStore();
+  return context?.sessionId;
+}
 /** Bearer token of the request, if any. */
 export function readToken(): string | undefined {
   const context = requestStorage.getStore();
