@@ -15,6 +15,9 @@ export const TRACE_ID_HEADER = "x-trace-id";
 export const TRACEPARENT_HEADER = "traceparent";
 
 export const AUTHORIZATION_HEADER = "authorization";
+export const COOKIE_HEADER = "cookie";
+/** Cookie names that can hold the token, in this order. */
+export const TOKEN_COOKIE_NAMES = ["token", "jwt", "bearer"];
 
 const MAX_HEADER_VALUE_LENGTH = 128;
 
@@ -57,6 +60,57 @@ export function readTraceIdHeader(headers: Headers): string | undefined {
   return parts[1];
 }
 
+/** Value of the first of these cookies that is set (names are compared in lower case). */
+export function readCookieValue(headers: Headers, names: string[]): string | undefined {
+  const cookieHeader = headers.get(COOKIE_HEADER);
+  if (cookieHeader === null) {
+    return undefined;
+  }
+  const values = new Map<string, string>();
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const separatorIndex = part.indexOf("=");
+    if (separatorIndex < 1) {
+      continue;
+    }
+    const rawName = part.slice(0, separatorIndex);
+    const rawValue = part.slice(separatorIndex + 1);
+    const trimmedName = rawName.trim();
+    const name = trimmedName.toLowerCase();
+    const isKnown = values.has(name);
+    if (!isKnown) {
+      const value = rawValue.trim();
+      values.set(name, value);
+    }
+  }
+  for (const name of names) {
+    const value = values.get(name);
+    if (value !== undefined && value !== "") {
+      return value;
+    }
+  }
+  return undefined;
+}
+function decodeCookieText(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+/** Token of the request: the cookie token / jwt / bearer first, else the authorization header. */
+export function readRequestToken(headers: Headers): string | undefined {
+  const cookieValue = readCookieValue(headers, TOKEN_COOKIE_NAMES);
+  if (cookieValue !== undefined) {
+    const decodedValue = decodeCookieText(cookieValue);
+    const withoutPrefix = decodedValue.replace(TOKEN_PREFIX, "");
+    const cookieToken = withoutPrefix.trim();
+    if (cookieToken !== "") {
+      return cookieToken;
+    }
+  }
+  return readBearerToken(headers);
+}
 /** Token of the authorization header without "Bearer " / "JWT ". */
 export function readBearerToken(headers: Headers): string | undefined {
   const value = headers.get(AUTHORIZATION_HEADER);

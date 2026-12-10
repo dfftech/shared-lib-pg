@@ -17,7 +17,7 @@ import {
   BRANCH_HEADER,
   REQUEST_ID_HEADER,
   TENANT_HEADER,
-  readBearerToken,
+  readRequestToken,
   readHeaderText,
   readRequestIdHeader,
   readSessionIdHeader,
@@ -73,7 +73,7 @@ function readRequestPathAndQuery(request: Request): string {
 /** RequestContext from the request headers. */
 export function createRequestContext(request: Request): RequestContext {
   const headers = request.headers;
-  const token = readBearerToken(headers);
+  const token = readRequestToken(headers);
   const sessionUser = JwtService.TryDecodeToken(token) ?? buildUnknownSessionUser();
   return new RequestContext({
     requestId: readRequestIdHeader(headers),
