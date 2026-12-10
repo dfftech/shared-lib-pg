@@ -199,7 +199,7 @@ async function testKafkaLogs(): Promise<void> {
       expect(log.entry.id).toBe(7);
     }
   }
-  expect(messages).toEqual(["Request started", "Saved profile", "Request completed"]);
+  expect(messages).toEqual(["[acme: /log] Request started", "[acme: /log] Saved profile", "[acme: /log] Request completed"]);
 }
 
 async function testConcurrentRequests(): Promise<void> {

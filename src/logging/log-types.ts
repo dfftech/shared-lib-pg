@@ -27,6 +27,8 @@ export type LogEntry = LogData &
 /** Gives the context of a logger at the moment it writes (tenant and user can change during a request). */
 export interface LogContextReader {
   readLogContext(): LogContext;
+  /** Text put before every message, for example "[acme: /enquiry-save] "; none when missing. */
+  readLogPrefix?(): string;
 }
 
 export interface AppLogger {

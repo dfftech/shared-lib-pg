@@ -82,24 +82,25 @@ export class ContextLogger implements AppLogger {
     this.source = source;
   }
 
-  debug(message: string, data?: LogData): void {
+  private write(level: LogLevel, message: string, data?: LogData): void {
     const context = this.source.readLogContext();
-    writeLog(context, "debug", message, data);
+    const prefix = this.source.readLogPrefix?.() ?? "";
+    writeLog(context, level, `${prefix}${message}`, data);
+  }
+  debug(message: string, data?: LogData): void {
+    this.write("debug", message, data);
   }
 
   info(message: string, data?: LogData): void {
-    const context = this.source.readLogContext();
-    writeLog(context, "info", message, data);
+    this.write("info", message, data);
   }
 
   warn(message: string, data?: LogData): void {
-    const context = this.source.readLogContext();
-    writeLog(context, "warn", message, data);
+    this.write("warn", message, data);
   }
 
   error(message: string, data?: LogData): void {
-    const context = this.source.readLogContext();
-    writeLog(context, "error", message, data);
+    this.write("error", message, data);
   }
 }
 

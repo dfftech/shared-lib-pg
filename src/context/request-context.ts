@@ -89,6 +89,13 @@ export class RequestContext implements LogContextReader {
     return Date.now() - this.startTime;
   }
 
+  /** "[acme: /enquiry-save] " (tenant and path), or "[/enquiry-save] " without a tenant. */
+  readLogPrefix(): string {
+    if (this.tenantId === undefined) {
+      return `[${this.path}] `;
+    }
+    return `[${this.tenantId}: ${this.path}] `;
+  }
   readLogContext(): LogContext {
     const context: LogContext = { request_id: this.requestId };
     if (this.traceId !== undefined) {
