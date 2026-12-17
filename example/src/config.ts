@@ -87,7 +87,7 @@ export const appConfig: AppConfig = {
   },
   db: {
     url: parseText(environment.dbUrl, ''),
-    poolSize: parseNumber(environment.dbPoolSize, 10),
+    poolSize: parseNumber(environment.dbPoolSize, 5),
     idleTimeoutMs: parseNumber(environment.dbIdleTimeoutMs, 20_000),
     connectTimeoutMs: parseNumber(environment.dbConnectTimeoutMs, 60_000),
   },

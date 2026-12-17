@@ -3,7 +3,7 @@
 // The app writes it in its config.ts, reading process.env directly or with env() for BASE_NAME-prefixed values, and
 // gives it to new Application(appConfig), which sets it for the whole library (setAppConfig).
 //   export const appConfig: AppConfig = {
-//     db: { url: process.env.CORE_DB_URL ?? "", poolSize: parseNumber(process.env.CORE_DB_POOL_SIZE, 10), ... },
+//     db: { url: process.env.CORE_DB_URL ?? "", poolSize: parseNumber(process.env.CORE_DB_POOL_SIZE, 5), ... },
 //     modules: MODULES,
 //     ...
 //   };
@@ -224,7 +224,7 @@ export function buildDefaultConfig(): AppConfig {
     serviceName: "app",
     version: "0.0.0",
     server: { port: DEFAULT_PORT, hostname: "0.0.0.0", isSignalHandled: true },
-    db: { url: "", poolSize: 10, idleTimeoutMs: 20_000, connectTimeoutMs: 60_000 },
+    db: { url: "", poolSize: 5, idleTimeoutMs: 20_000, connectTimeoutMs: 60_000 },
     jwt: { secret: "", key: "API_JWT_KEY", expiresIn: 900, maxExpiresIn: 36_000 },
     log: { level: "info", isResponseLogged: false, maskKeys: DEFAULT_MASK_KEYS },
     kafka: {
