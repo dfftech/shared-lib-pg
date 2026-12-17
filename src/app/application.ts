@@ -3,8 +3,8 @@
 //   const application = new Application(appConfig);     // config.ts of the app
 //   await application.start();
 // The constructor sets the config for the whole library (setAppConfig) and builds the parts from it.
-// start():  Kafka log sink -> database (single / multi-tenant, tenant pools, listener) -> modules -> listen
-// stop():   HTTP server -> database -> last Kafka log flush   (also on SIGINT / SIGTERM)
+// start():  Kafka log sink -> database (single / multi-tenant, tenant pools) -> tenant trigger consumer -> modules -> listen
+// stop():   HTTP server -> tenant trigger consumer -> database -> last Kafka log flush   (also on SIGINT / SIGTERM)
 // Modules come from config.modules, in order; a module is skipped when isEnabled is false or its name is in
 // config.disabledModules. Each one is created with new Module(database) and registered.
 
@@ -12,7 +12,8 @@ import { Elysia, type AnyElysia } from "elysia";
 import { setAppConfig, type AppConfig } from "../config/app-config.ts";
 import { readConnectionTarget } from "../db/db-url.ts";
 import { Database } from "../db/database.ts";
-import { KafkaClient } from "../kafka/kafka-client.ts";
+import type { Consumer } from "kafkajs";
+import { KafkaClient, type KafkaInboundMessage } from "../kafka/kafka-client.ts";
 import { KafkaLogSink } from "../kafka/kafka-log-sink.ts";
 import { appLogger } from "../logging/app-logger.ts";
 import { corsPlugin } from "../plugins/cors-plugin.ts";
@@ -68,6 +69,7 @@ export class Application {
   readonly kafka: KafkaClient;
 
   readonly logSink: KafkaLogSink;
+  private triggerConsumer: Consumer | null = null;
 
   readonly app: AnyElysia;
 
@@ -80,7 +82,7 @@ export class Application {
   constructor(config: AppConfig) {
     setAppConfig(config);
     this.config = config;
-    this.database = new Database(config.db, config.serviceName);
+    this.database = new Database(config.db);
     this.kafka = new KafkaClient(config.kafka);
     this.logSink = new KafkaLogSink(config.kafka.log, this.kafka);
     const basePlugin = appPlugin();
@@ -137,10 +139,54 @@ export class Application {
     }
   }
 
+  /** One tenant trigger message: reloads that tenant (or all) from the tenants table. Errors are logged only. */
+  private async handleTenantTrigger(message: KafkaInboundMessage): Promise<void> {
+    const text = message.value ?? "";
+    try {
+      const tenantId = await this.database.upsertTenantPool(text);
+      appLogger.info("db: tenant trigger handled", { topic: message.topic, tenant_id: tenantId });
+    } catch (error) {
+      const errorText = readErrorText(error);
+      appLogger.error("db: tenant trigger failed", { topic: message.topic, error: errorText });
+    }
+  }
+  /**
+   * Consumes kafka.tenantTriggerTopic when set. Every instance needs every message (each has its own pool cache),
+   * so the consumer group is unique per instance.
+   */
+  private async startTenantTrigger(): Promise<void> {
+    const topic = this.config.kafka.tenantTriggerTopic;
+    if (topic === "") {
+      return;
+    }
+    const groupId = `${this.config.serviceName}-tenant-trigger-${crypto.randomUUID()}`;
+    const onMessage = this.handleTenantTrigger.bind(this);
+    try {
+      this.triggerConsumer = await this.kafka.startConsumer({ topic, groupId, onMessage });
+      appLogger.info("db: listening for tenant triggers", { topic });
+    } catch (error) {
+      const errorText = readErrorText(error);
+      appLogger.error("db: tenant trigger consumer failed to start", { topic, error: errorText });
+    }
+  }
+  private async stopTenantTrigger(): Promise<void> {
+    const consumer = this.triggerConsumer;
+    this.triggerConsumer = null;
+    if (consumer === null) {
+      return;
+    }
+    try {
+      await consumer.disconnect();
+    } catch (error) {
+      const errorText = readErrorText(error);
+      appLogger.warn("db: tenant trigger consumer stop failed", { error: errorText });
+    }
+  }
   /** Starts the service (see the file header). */
   async start(): Promise<void> {
     await this.logSink.start();
     await this.initDatabaseSafely();
+    await this.startTenantTrigger();
     this.registerModules();
     const server = this.config.server;
     this.app.listen({ port: server.port, hostname: server.hostname });
@@ -161,6 +207,7 @@ export class Application {
     this.isStopping = true;
     appLogger.info("server: stopping");
     await this.app.stop();
+    await this.stopTenantTrigger();
     await this.database.close();
     appLogger.info("server: stopped");
     await this.logSink.stop();

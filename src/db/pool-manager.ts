@@ -18,6 +18,13 @@ type TenantRow = {
 /** Reserved tenant id: always the base database, never read from the registry. */
 export const CORE_TENANT_ID = "core";
 
+/** Trigger value for every tenant (any case). */
+export const ALL_TENANTS = "all";
+/** True for the trigger value "all" / "ALL". */
+export function isAllTenants(tenantId: string): boolean {
+  const trimmedText = tenantId.trim();
+  return trimmedText.toLowerCase() === ALL_TENANTS;
+}
 /** True for the reserved "core" tenant id (any case). */
 export function isCoreTenant(tenantId?: string): boolean {
   const text = tenantId ?? "";
@@ -41,6 +48,23 @@ function handlePoolError(label: string, error: Error): void {
   appLogger.error("db: pool error", { pool: label, error: error.message });
 }
 
+/**
+ * Tenant id of a trigger: plain text ("acme") or JSON with "tenant" (or "id"): {"tenant":"acme"}.
+ * "" when there is none.
+ */
+export function readTriggerTenantId(trigger: string): string {
+  const text = trigger.trim();
+  if (!text.startsWith("{")) {
+    return text;
+  }
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    const value = parsed.tenant ?? parsed.id;
+    return typeof value === "string" ? value.trim() : "";
+  } catch {
+    return text;
+  }
+}
 export class PoolManager {
   private readonly config: DbConfig;
 
@@ -62,11 +86,6 @@ export class PoolManager {
   /** Schema of the base database (search_path of db.url, default public). */
   get schema(): string {
     return this.coreUrl.searchPath;
-  }
-
-  /** Base database URL without options (for the LISTEN connection). */
-  get coreConnectionUrl(): string {
-    return this.coreUrl.url;
   }
 
   /** True when db.url is set. */
@@ -183,6 +202,27 @@ export class PoolManager {
     appLogger.info("db: tenant pools synced", { count: tenantIds.length, tenant_ids: tenantIds });
   }
 
+  /** Adds, updates or removes the pool of one tenant from its registry row (inactive or deleted: removed). */
+  async syncTenantPool(tenantId: string): Promise<void> {
+    if (isCoreTenant(tenantId)) {
+      return;
+    }
+    const pool = this.readCorePool();
+    const result = await pool.query<TenantRow>("SELECT id, db FROM tenants WHERE id = $1 AND active = true", [tenantId]);
+    const row = result.rows[0];
+    if (row === undefined) {
+      await this.removeTenantPool(tenantId);
+      return;
+    }
+    const hasPool = this.tenantPools.has(tenantId);
+    if (hasPool && this.tenantUrls.get(tenantId) === row.db) {
+      return;
+    }
+    if (hasPool) {
+      await this.removeTenantPool(tenantId);
+    }
+    this.createTenantPool(tenantId, row.db);
+  }
   /** Ids of the tenants with an open pool. */
   readTenantIds(): string[] {
     const tenantIds: string[] = [];

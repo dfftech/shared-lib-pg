@@ -68,7 +68,8 @@ No `x-tenant-id` → `400 TENANT_REQUIRED`, unknown tenant → `404 TENANT_NOT_F
 - **Transaction:** drop `audit_logs` in one tenant schema and save an address there: the reply is a 500 with the
   PostgreSQL message and the address is not saved either (rolled back).
 - **New tenant without a restart:** create a schema with `addresses` (see `sql/0001-tenant.sql`) and insert a row into
-  `core.tenants`; the trigger + LISTEN opens its pool.
+  `core.tenants`; send `acme` (or `{"tenant":"acme"}`, or `all`) to the topic `CORE_KAFKA_TENANT_TRIGGER_TOPIC`, or call
+  `database.upsertTenantPool("acme")`, to open its pool.
 - **Topic per tenant:** `CORE_KAFKA_LOG_TOPIC=app-logs-{tenant}` → `app-logs-acme`, `app-logs-globex`;
   `bun run logs` then reads every `app-logs-*` topic.
 - **Kafka down:** stop the kafka container; requests are not slower, logs wait in the queue and are sent when it is back.

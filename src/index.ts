@@ -122,8 +122,7 @@ export {
 // ---- Database (Drizzle, multi-tenant) ----
 export type { AppDatabase, AppTransactionDb, DbExecutor } from "./db/db-types.ts";
 export { CORE_TENANT_ID, Database, TENANT_NOT_FOUND, TENANT_REQUIRED, isCoreTenant } from "./db/database.ts";
-export { PoolManager } from "./db/pool-manager.ts";
-export { TENANT_CHANGE_CHANNEL, TenantChangeListener, readNotifySummary } from "./db/tenant-listener.ts";
+export { ALL_TENANTS, PoolManager, isAllTenants, readTriggerTenantId } from "./db/pool-manager.ts";
 export { DEFAULT_SCHEMA, parseConnectionUrl, quoteIdentifier, type ParsedConnectionUrl } from "./db/db-url.ts";
 export { buildTenantColumns, buildTenantEntity, type TenantEntity } from "./db/db-schema.ts";
 export {

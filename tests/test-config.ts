@@ -1,5 +1,5 @@
 // test-config.ts
-// App config of the tests (no env): quiet logs, a JWT secret, no tenants listener (PGlite has one backend).
+// App config of the tests (no env): quiet logs, a JWT secret.
 //   useTestConfig({ log: { level: "info" } });   // in a test, then restoreTestConfig() after it
 
 import { buildDefaultConfig, mergeAppConfig, setAppConfig, type AppConfig, type AppConfigOverrides } from "../src/index.ts";
@@ -11,7 +11,6 @@ export const TEST_CONFIG: AppConfig = mergeAppConfig(buildDefaultConfig(), {
   serviceName: "test",
   log: { level: "error" },
   jwt: { secret: TEST_JWT_SECRET },
-  db: { isTenantEventsEnabled: false },
 });
 
 /** Sets the test config with overrides; returns it. */

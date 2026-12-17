@@ -23,8 +23,7 @@ import { buildTenantEntity } from "./db-schema.ts";
 import { readConnectionTarget } from "./db-url.ts";
 import { TransactionManager, type ITransaction } from "./db-transaction.ts";
 import type { AppDatabase, DbExecutor } from "./db-types.ts";
-import { PoolManager, isCoreTenant } from "./pool-manager.ts";
-import { TenantChangeListener } from "./tenant-listener.ts";
+import { ALL_TENANTS, PoolManager, isAllTenants, isCoreTenant, readTriggerTenantId } from "./pool-manager.ts";
 
 /** Error codes (AppError) of the tenant lookup. */
 export const TENANT_REQUIRED = "TENANT_REQUIRED";
@@ -36,7 +35,6 @@ export class Database {
 
   private readonly pools: PoolManager;
 
-  private readonly listener: TenantChangeListener;
 
   private readonly drizzleByPool = new WeakMap<Pool, AppDatabase>();
 
@@ -44,10 +42,9 @@ export class Database {
 
   private initPromise: Promise<void> | null = null;
 
-  constructor(config: DbConfig, applicationName = "app") {
+  constructor(config: DbConfig) {
     this.config = config;
     this.pools = new PoolManager(config);
-    this.listener = new TenantChangeListener(this.pools, applicationName);
   }
 
   /** True when db.url is set. */
@@ -66,7 +63,7 @@ export class Database {
   }
 
   /**
-   * Connects, detects single / multi-tenant, opens the tenant pools and starts the tenants listener.
+   * Connects, detects single / multi-tenant, and opens the tenant pools.
    * Runs once; after a failure the next call tries again.
    */
   init(): Promise<void> {
@@ -99,9 +96,6 @@ export class Database {
       return;
     }
     await this.pools.syncTenantPools();
-    if (this.config.isTenantEventsEnabled) {
-      await this.listener.start();
-    }
   }
 
   private async pingCore(): Promise<void> {
@@ -229,14 +223,34 @@ export class Database {
     await this.pools.syncTenantPools();
   }
 
+  /**
+   * Adds or updates the pool of one tenant from its row in the registry; closes it when the tenant is inactive or
+   * deleted. The trigger is a tenant id ("acme") or JSON with the id: {"tenant":"acme"}.
+   * "all" / "ALL" (text or JSON) reloads every tenant, like refreshTenantPools().
+   * Returns the tenant id ("all" for all). Multi-tenant only; throws AppError TENANT_REQUIRED (400) for an empty trigger.
+   */
+  async upsertTenantPool(trigger: string): Promise<string | undefined> {
+    if (!this.isTenantMode) {
+      return undefined;
+    }
+    const tenantId = readTriggerTenantId(trigger);
+    if (tenantId === "") {
+      throw new AppError(TENANT_REQUIRED, 400);
+    }
+    if (isAllTenants(tenantId)) {
+      await this.pools.syncTenantPools();
+      return ALL_TENANTS;
+    }
+    await this.pools.syncTenantPool(tenantId);
+    return tenantId;
+  }
   /** Ids of the tenants with an open pool. */
   tenantIds(): string[] {
     return this.pools.readTenantIds();
   }
 
-  /** Stops the listener and closes every pool. */
+  /** Closes every pool. */
   async close(): Promise<void> {
-    await this.listener.stop();
     await this.pools.closeAll();
     this.isTenantMode = false;
     this.initPromise = null;

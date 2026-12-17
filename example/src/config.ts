@@ -48,7 +48,6 @@ const environment = {
   dbPoolSize: env('DB_POOL_SIZE') || '5',
   dbIdleTimeoutMs: env('DB_IDLE_TIMEOUT_MS'),
   dbConnectTimeoutMs: env('DB_CONNECT_TIMEOUT_MS'),
-  dbTenantEvents: env('DB_TENANT_EVENTS'),
   jwtSecret: env('API_JWT_SECRET'),
   jwtKey: env('API_JWT_KEY'),
   jwtExpiresIn: env('API_JWT_EXPIRES_IN'),
@@ -62,6 +61,7 @@ const environment = {
   kafkaUsername: env('KAFKA_USERNAME'),
   kafkaPassword: env('KAFKA_PASSWORD'),
   kafkaSaslMechanism: env('KAFKA_SASL_MECHANISM'),
+  kafkaTenantTriggerTopic: env('KAFKA_TENANT_TRIGGER_TOPIC'),
   kafkaLogSend: env('KAFKA_LOG_SEND'),
   kafkaLogTopic: env('KAFKA_LOG_TOPIC'),
   kafkaLogFlushMs: env('KAFKA_LOG_FLUSH_MS'),
@@ -90,7 +90,6 @@ export const appConfig: AppConfig = {
     poolSize: parseNumber(environment.dbPoolSize, 10),
     idleTimeoutMs: parseNumber(environment.dbIdleTimeoutMs, 20_000),
     connectTimeoutMs: parseNumber(environment.dbConnectTimeoutMs, 60_000),
-    isTenantEventsEnabled: parseBoolean(environment.dbTenantEvents, true),
   },
   jwt: {
     secret: parseText(environment.jwtSecret, ''),
@@ -108,6 +107,7 @@ export const appConfig: AppConfig = {
     clientId: parseText(environment.kafkaClientId, SERVICE_NAME),
     isSsl: parseBoolean(environment.kafkaSsl, false),
     sasl: parseKafkaSasl(environment.kafkaUsername, environment.kafkaPassword, environment.kafkaSaslMechanism),
+    tenantTriggerTopic: parseText(environment.kafkaTenantTriggerTopic, ''),
     log: {
       isEnabled: parseBoolean(environment.kafkaLogSend, false),
       topic: parseText(environment.kafkaLogTopic, 'app-logs'),

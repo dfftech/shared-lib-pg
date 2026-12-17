@@ -83,5 +83,6 @@ say so in a comment.
 
 Registry table `{schema}.tenants (id, name, db, active, ...)` in the base database (`db.url`, schema from
 `?options=-c%20search_path%3D<schema>`). Each `db` is a tenant connection URL (own server, database or schema).
-Tenant `"core"` = base database. Pools follow the table through a trigger + LISTEN; `database.refreshTenantPools()`
-forces it.
+Tenant `"core"` = base database. A tenant missing from the cache is loaded on first use; `database.upsertTenantPool("acme")`
+(or `{"tenant":"acme"}`) adds, updates or removes one pool from its row; `"all"` reloads every tenant. Set `kafka.tenantTriggerTopic` to get the same triggers from Kafka
+(message `acme`, `{"tenant":"acme"}`, `all`); `database.refreshTenantPools()` reloads all.

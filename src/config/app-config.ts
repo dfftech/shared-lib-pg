@@ -24,8 +24,6 @@ export type DbConfig = {
   poolSize: number;
   idleTimeoutMs: number;
   connectTimeoutMs: number;
-  /** Trigger + LISTEN on the tenants table. */
-  isTenantEventsEnabled: boolean;
 };
 
 export type JwtConfig = {
@@ -69,6 +67,12 @@ export type KafkaConfig = {
   isSsl: boolean;
   sasl: KafkaSaslConfig | undefined;
   log: KafkaLogConfig;
+  /**
+   * Topic of tenant triggers; "" = off. A message is a tenant id ("acme"), JSON {"tenant":"acme"}, or "all" /
+   * {"tenant":"all"} for every tenant: the service reloads that tenant from the tenants table (see
+   * Database.upsertTenantPool).
+   */
+  tenantTriggerTopic: string;
 };
 
 export type HttpConfig = {
@@ -220,7 +224,7 @@ export function buildDefaultConfig(): AppConfig {
     serviceName: "app",
     version: "0.0.0",
     server: { port: DEFAULT_PORT, hostname: "0.0.0.0", isSignalHandled: true },
-    db: { url: "", poolSize: 10, idleTimeoutMs: 20_000, connectTimeoutMs: 60_000, isTenantEventsEnabled: true },
+    db: { url: "", poolSize: 10, idleTimeoutMs: 20_000, connectTimeoutMs: 60_000 },
     jwt: { secret: "", key: "API_JWT_KEY", expiresIn: 900, maxExpiresIn: 36_000 },
     log: { level: "info", isResponseLogged: false, maskKeys: DEFAULT_MASK_KEYS },
     kafka: {
@@ -228,6 +232,7 @@ export function buildDefaultConfig(): AppConfig {
       clientId: "app",
       isSsl: false,
       sasl: undefined,
+      tenantTriggerTopic: "",
       log: { isEnabled: false, topic: DEFAULT_LOG_TOPIC, flushMs: 500, batchSize: 200, queueMax: 10_000 },
     },
     http: { apiBaseUrl: "" },

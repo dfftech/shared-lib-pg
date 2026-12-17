@@ -2,7 +2,7 @@
 -- Base database (DB_URL ...?options=-c%20search_path%3Dcore): the tenant registry core.tenants.
 -- Its rows make the service multi-tenant. "db" is the connection URL of each tenant; here every tenant is a
 -- schema of the same database, but it can be any PostgreSQL server or database.
--- Changes to this table reach running services through the tenants trigger + LISTEN (no restart).
+-- A running service picks up a changed row with database.upsertTenantPool(id) or refreshTenantPools().
 
 CREATE SCHEMA IF NOT EXISTS core;
 

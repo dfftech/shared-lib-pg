@@ -1,7 +1,7 @@
 // tenant-db.test.ts — multi-tenant PostgreSQL end to end, on in-process PGlite servers (no Docker needed):
 // one base database with core.tenants and two tenant databases. Checks tenant routing and isolation,
-// registry sync, "core", runWithTenant, transactions and search paging. LISTEN / NOTIFY is not tested here
-// (PGlite has one backend); database.refreshTenantPools() is called directly instead.
+// registry sync, "core", runWithTenant, transactions and search paging. upsertTenantPool and
+// refreshTenantPools are called directly.
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -332,6 +332,30 @@ async function testRegistrySync(): Promise<void> {
   expect(back.body.total).toBe(1);
 }
 
+async function testUpsertTenantPool(): Promise<void> {
+  const tenantEntity = database.tenantEntity();
+  const coreDb = database.core();
+  const globexMatch = eq(tenantEntity.id, "globex");
+  await coreDb.update(tenantEntity).set({ active: false }).where(globexMatch);
+  const removedId = await database.upsertTenantPool('{"tenant":"globex"}');
+  expect(removedId).toBe("globex");
+  expect(database.tenantIds()).toEqual(["acme"]);
+  await coreDb.update(tenantEntity).set({ active: true }).where(globexMatch);
+  const addedId = await database.upsertTenantPool("globex");
+  expect(addedId).toBe("globex");
+  const tenantIds = database.tenantIds();
+  tenantIds.sort();
+  expect(tenantIds).toEqual(["acme", "globex"]);
+  await expect(database.upsertTenantPool("  ")).rejects.toThrow();
+  await coreDb.update(tenantEntity).set({ active: false }).where(globexMatch);
+  const allText = await database.upsertTenantPool("ALL");
+  expect(allText).toBe("all");
+  expect(database.tenantIds()).toEqual(["acme"]);
+  await coreDb.update(tenantEntity).set({ active: true }).where(globexMatch);
+  const allJson = await database.upsertTenantPool('{"tenant":"All"}');
+  expect(allJson).toBe("all");
+  expect(database.tenantIds().length).toBe(2);
+}
 describe("multi-tenant database", () => {
   beforeAll(startDatabases);
   afterAll(stopDatabases);
@@ -347,4 +371,5 @@ describe("multi-tenant database", () => {
   it("repository helpers join a transaction (rollback drops, commit keeps)", testRepositoryTransaction);
   it("DrizzleRepository subclass: create in a transaction, update, search, delete", testDrizzleRepository);
   it("syncs pools with the tenants registry", testRegistrySync);
+  it("upsertTenantPool adds, updates or removes one tenant pool (JSON or text trigger)", testUpsertTenantPool);
 });
