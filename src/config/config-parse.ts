@@ -1,6 +1,6 @@
 // config-parse.ts
 // Turns environment text into typed config values for the app's config.ts, which reads process.env directly:
-//   poolSize: parseNumber(process.env.CORE_DB_POOL_SIZE, 5),
+//   poolSize: parseNumber(process.env.CORE_DB_POOL_SIZE, 10),
 //   isEnabled: parseBoolean(process.env.CORE_KAFKA_LOG_SEND, false),
 // The helpers never read the environment themselves: unset or empty text gives the fallback.
 

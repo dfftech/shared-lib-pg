@@ -152,14 +152,16 @@ export class Application {
   }
   /**
    * Consumes kafka.tenantTriggerTopic when set. Every instance needs every message (each has its own pool cache),
-   * so the consumer group is unique per instance.
+   * so the consumer group is unique per instance
+   * (name ends with a random number).
    */
   private async startTenantTrigger(): Promise<void> {
     const topic = this.config.kafka.tenantTriggerTopic;
     if (topic === "") {
       return;
     }
-    const groupId = `${this.config.serviceName}-tenant-trigger-${crypto.randomUUID()}`;
+    const randomNumber = Math.floor(Math.random() * 1_000_000_000);
+    const groupId = `${this.config.serviceName}-tenant-trigger-${randomNumber}`;
     const onMessage = this.handleTenantTrigger.bind(this);
     try {
       this.triggerConsumer = await this.kafka.startConsumer({ topic, groupId, onMessage });

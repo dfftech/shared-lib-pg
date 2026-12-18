@@ -47,7 +47,7 @@ function testMerge(): void {
   expect(merged.db.idleTimeoutMs).toBe(base.db.idleTimeoutMs);
   expect(merged.kafka.log.topic).toBe("x");
   expect(merged.kafka.log.flushMs).toBe(base.kafka.log.flushMs);
-  expect(base.db.poolSize).toBe(5);
+  expect(base.db.poolSize).toBe(10);
 }
 
 describe("config parsers", () => {
