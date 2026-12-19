@@ -1,6 +1,6 @@
 // kafka-log-queue.test.ts — multi-tenant topics and keys, batching, drop-oldest and retry after a failed send.
 import { describe, expect, it } from "bun:test";
-import { KafkaLogQueue, resolveLogTopic, toTopicPart, type LogEntry } from "../src/index.ts";
+import { KafkaLogQueue, resolveLogTopic, toKafkaLogShape, toTopicPart, type LogEntry } from "../src/index.ts";
 import { FakeKafkaSender } from "./fake-kafka.ts";
 
 function buildEntry(message: string, tenantId?: string): LogEntry {
@@ -80,7 +80,27 @@ async function testRetryAfterFailure(): Promise<void> {
   expect(sent[0]?.entry.message).toBe("kept");
 }
 
+function testExtShape(): void {
+  const entry: LogEntry = {
+    level: "info",
+    message: "Request completed",
+    timestamp: "2026-01-01T00:00:00.000Z",
+    request_id: "r1",
+    tenant_id: "acme",
+    user_id: "PRASAD_xxx",
+    method: "GET",
+    status: 200,
+    response: { status: "OK" },
+  };
+  const shaped = toKafkaLogShape(entry);
+  expect(shaped.user_id).toBe("PRASAD_xxx");
+  expect(shaped.method).toBeUndefined();
+  expect(shaped.ext).toEqual({ method: "GET", status: 200, response: { status: "OK" } });
+  expect(toKafkaLogShape(buildEntry("plain")).ext).toBeUndefined();
+}
+
 describe("KafkaLogQueue", () => {
+  it("keeps standard fields on top and moves the rest into ext", testExtShape);
   it("resolves the topic per tenant and makes safe names", testTopicNames);
   it("shared topic: tenant id is the message key", testSharedTopicWithTenantKey);
   it("topic per tenant keeps the order inside a tenant", testTopicPerTenant);

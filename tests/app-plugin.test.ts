@@ -192,11 +192,20 @@ async function testKafkaLogs(): Promise<void> {
       expect(log.key).toBe("acme");
       expect(log.entry.tenant_id).toBe("acme");
       expect(log.entry.service).toBe("test");
+      expect(typeof log.entry.user_id).toBe("string");
+      expect(log.entry.method).toBeUndefined();
+      const ext = log.entry.ext as Record<string, unknown>;
+      expect(String(ext.file)).toMatch(/\.ts:\d+$/);
+      if (String(log.entry.message).endsWith("Request completed")) {
+        expect(String(ext.file)).toMatch(/^src\/plugins\/app-plugin\.ts:\d+$/);
+        expect(ext.method).toBe("GET");
+      }
       messages.push(String(log.entry.message));
     }
     if (log.entry.message === "Saved profile") {
-      expect(log.entry.email).toBe("xxx-xxx-xxxx");
-      expect(log.entry.id).toBe(7);
+      const profileExt = log.entry.ext as Record<string, unknown>;
+      expect(profileExt.email).toBe("xxx-xxx-xxxx");
+      expect(profileExt.id).toBe(7);
     }
   }
   expect(messages).toEqual(["[acme: /log] Request started", "[acme: /log] Saved profile", "[acme: /log] Request completed"]);

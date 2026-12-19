@@ -183,6 +183,7 @@ export {
   TENANT_TOPIC_PLACEHOLDER,
   groupLogsByTopic,
   resolveLogTopic,
+  toKafkaLogShape,
   toLogMessage,
   toTopicPart,
   type KafkaLogBatchSender,

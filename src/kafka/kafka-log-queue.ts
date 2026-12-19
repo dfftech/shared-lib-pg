@@ -46,9 +46,40 @@ export function resolveLogTopic(topicPattern: string, tenantId?: string): string
   return topicPattern.replaceAll(TENANT_TOPIC_PLACEHOLDER, topicPart);
 }
 
+/** Fields kept at the top level of a Kafka log; every other field goes into "ext". */
+const TOP_LEVEL_LOG_FIELDS = new Set([
+  "request_id",
+  "trace_id",
+  "tenant_id",
+  "branch_id",
+  "session_id",
+  "user_id",
+  "service",
+  "level",
+  "message",
+  "timestamp",
+]);
+
+/** Kafka form of an entry: the standard fields stay, the rest (method, path, status, response ...) moves into "ext". */
+export function toKafkaLogShape(entry: LogEntry): Record<string, unknown> {
+  const shaped: Record<string, unknown> = {};
+  const ext: Record<string, unknown> = {};
+  for (const [name, fieldValue] of Object.entries(entry)) {
+    if (TOP_LEVEL_LOG_FIELDS.has(name)) {
+      shaped[name] = fieldValue;
+    } else {
+      ext[name] = fieldValue;
+    }
+  }
+  if (Object.keys(ext).length > 0) {
+    shaped.ext = ext;
+  }
+  return shaped;
+}
+
 /** Kafka message of a log entry: key = tenant id (none without a tenant), value = JSON. */
 export function toLogMessage(entry: LogEntry): Message {
-  const value = toLogJson(entry);
+  const value = toLogJson(toKafkaLogShape(entry) as LogEntry);
   const tenantId = entry.tenant_id;
   if (tenantId === undefined || tenantId === "") {
     return { value };

@@ -14,6 +14,7 @@ export type LogContext = {
   tenant_id?: string;
   branch_id?: string;
   session_id?: string;
+  user_id?: string;
 };
 
 /** One log entry as written to the console and to Kafka. */

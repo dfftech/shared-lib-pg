@@ -8,6 +8,7 @@
 
 import { readAppConfig } from "../config/app-config.ts";
 import { maskLogData } from "../utils/log-mask.ts";
+import { readLogLocation } from "./log-location.ts";
 import { toLogJson } from "./log-json.ts";
 import { readLogSink } from "./log-sink.ts";
 import type { AppLogger, LogContext, LogContextReader, LogData, LogEntry, LogLevel } from "./log-types.ts";
@@ -56,6 +57,10 @@ export function writeLog(context: LogContext, level: LogLevel, message: string, 
     return;
   }
   const entry = buildLogEntry(context, level, message, data);
+  const file = readLogLocation();
+  if (file !== undefined) {
+    entry.file = file;
+  }
   writeConsoleLog(entry);
   const sink = readLogSink();
   sink?.send(entry);

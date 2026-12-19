@@ -110,6 +110,8 @@ export class RequestContext implements LogContextReader {
     if (this.sessionId !== undefined) {
       context.session_id = this.sessionId;
     }
+    const userId = this.sessionUser.id;
+    context.user_id = userId;
     return context;
   }
 }
